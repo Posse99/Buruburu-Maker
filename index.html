@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Buruburu maker V1</title>
+  <link rel="stylesheet" href="./style.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+</head>
+<body>
+
+<div style="text-align: center;">
+  <h1 style="margin: 4px;" class="head">ぶるぶるMAKER</h1>
+  <h6 style="margin-top: 4px;">v.1.0.0</h6>
+</div>
+
+  <div class="app">
+    <div class="card">
+      <h2>PARAMETERS</h2>
+
+      <div class="pannel">
+        <div class="pannel-hh">
+          <label for="imageInput">Image</label>
+        </div>
+        <input type="file" id="imageInput" accept="image/*" />
+      </div>
+
+    <div class="pannel-hh">
+        <label><b>Setting</b></label>
+    </div>
+      <div class="pannel">
+        <div class="pannel-hh">
+          <label for="noiseSizeRange">Overall Noise Size</label>
+          <span class="val" id="noiseSizeVal">0.5</span>
+        </div>
+        <input type="range" id="noiseSizeRange" min="0.1" max="5.0" step="0.1" value="1.0" />
+      </div>
+
+      <div class="card" style="padding:8px; margin-left: 0px; margin-bottom: 12px;">
+        <div class="pannel-hh">
+            <label><b>Adjustment</b></label>
+        </div>
+        <div class="pannel">
+            <div class="pannel-hh">
+            <label for="smallNoiseSizeRange">Small Noise Multiplier</label>
+            <span class="val" id="smallNoiseSizeVal">1.0</span>
+            </div>
+            <input type="range" id="smallNoiseSizeRange" min="0.0" max="2.0" step="0.1" value="0.5" />
+        </div>
+
+        <div class="pannel">
+            <div class="pannel-hh">
+            <label for="bigNoiseSizeRange">Mid Noise Multiplier</label>
+            <span class="val" id="bigNoiseSizeVal">1.0</span>
+            </div>
+            <input type="range" id="bigNoiseSizeRange" min="0.0" max="2.0" step="0.1" value="0.5" />
+        </div>
+        
+        <div class="pannel">
+            <div class="pannel-hh">
+            <label for="timeOffsetSizeRange">Big Noise Multiplier</label>
+            <span class="val" id="timeOffsetSizeVal">1.0</span>
+            </div>
+            <input type="range" id="timeOffsetSizeRange" min="0.0" max="2.0" step="0.1" value="0.5" />
+        </div>
+      </div>
+
+      <div class="pannel">
+        <div class="pannel-hh">
+          <label for="intensityRange">Intensity</label>
+          <span class="val" id="intensityVal">0.5</span>
+        </div>
+        <input type="range" id="intensityRange" min="0" max="2.0" step="0.05" value="0.5" />
+      </div>
+
+      <div class="pannel">
+        <div class="pannel-hh">
+          <label for="speedRange">Delay</label>
+          <span class="val" id="speedVal">10</span>
+        </div>
+        <input type="range" id="speedRange" min="1" max="30" step="1" value="10" />
+      </div>
+
+      <div class="pannel">
+        <div class="pannel-hh">
+          <label for="framesRange">Frames</label>
+          <span class="val" id="framesVal">4</span>
+        </div>
+        <input type="range" id="framesRange" min="1" max="12" step="1" value="4" />
+      </div>
+      
+      <div class="pannel">
+        <div class="pannel-hh">
+          <label><b>Presets</b></label>
+        </div>
+        <div class="btn-row" style="margin-top: 0;">
+          <button type="button" class="secondary" id="preset0">Default</button>
+          <button type="button" class="secondary" id="preset1">小</button>
+          <button type="button" class="secondary" id="preset2">中</button>
+          <button type="button" class="secondary" id="preset3">大</button>
+        </div>
+      </div>
+
+    <div class="pannel-hh">
+        <label></label>
+    </div>
+    <div class="pannel-hh">
+        <label><b>Control</b></label>
+    </div>
+      <div class="btn-row" style="margin-top:6px;">
+        <button class="primary" id="btn_render">Render GIF</button>
+        <button class="secondary" id="btn_previewToggle">Preview ON</button>
+      </div>
+    <div class="btn-row" style="margin-top:8px;">
+      <button class="secondary" id="reset">Reset</button>
+    </div>
+
+    </div>
+
+    <div class="stage-area">
+      <div class="canvas-box">
+        <canvas id="glCanvas" width="640" height="480"></canvas>
+        <div class="empty-hint" id="emptyHint">select or drag to put image</div>
+      </div>
+
+      <div class="gif-result" id="gifResultBox" style="display: none;">
+        <div class="gif-result-header">
+          <h2>GIF RESULT</h2>
+          <button id="btn_close" class="close-btn">&times;</button>
+        </div>
+        <img id="gifOutputImg" />
+        <a id="btn_gifDownload" class="download-link" download="shader_noise.gif">DOWNLOAD</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="./shaders.js"></script>
+  <script src="./gif-encoder.js"></script>
+  <script>
+
+
+    const emptyHint = document.getElementById("emptyHint");
+
+    const imageInput = document.getElementById("imageInput");
+    const noiseSizeRange = document.getElementById("noiseSizeRange");
+    const bigNoiseSizeRange = document.getElementById("bigNoiseSizeRange");
+    const smallNoiseSizeRange = document.getElementById("smallNoiseSizeRange");
+    const timeOffsetSizeRange = document.getElementById("timeOffsetSizeRange"); //name
+    const intensityRange = document.getElementById("intensityRange");
+    const speedRange = document.getElementById("speedRange");
+    const framesRange = document.getElementById("framesRange");
+
+    const noiseSizeVal = document.getElementById("noiseSizeVal");
+    const bigNoiseSizeVal = document.getElementById("bigNoiseSizeVal");
+    const smallNoiseSizeVal = document.getElementById("smallNoiseSizeVal");
+    const timeOffsetSizeVal = document.getElementById("timeOffsetSizeVal");
+    const intensityVal = document.getElementById("intensityVal");
+    const speedVal = document.getElementById("speedVal");
+    const framesVal = document.getElementById("framesVal");
+
+    const btn_render = document.getElementById("btn_render");
+    const btn_previewToggle = document.getElementById("btn_previewToggle");
+    const btn_close = document.getElementById("btn_close");
+    const glCanvas = document.getElementById("glCanvas");
+    const gifResultBox = document.getElementById("gifResultBox");
+    const gifOutputImg = document.getElementById("gifOutputImg");
+    const btn_gifDownload = document.getElementById("btn_gifDownload");
+
+    const imgCanvas = document.createElement("canvas");
+    const imgCtx = imgCanvas.getContext("2d");
+
+    const gl = glCanvas.getContext("webgl", { preserveDrawingBuffer: true }); // gif render
+    if (!gl) {
+      alert("GL not supported");
+      throw new Error("WebGL not supported");
+    }
+
+    const TIME_STEPS = [0, 612, 1200, 2455];
+    const test = "";
+
+    /////////////////////////////////////////////////presets /////////////////////////////////////////////////
+    const preset0 = document.getElementById("preset0");
+    const preset1 = document.getElementById("preset1");
+    const preset2 = document.getElementById("preset2");
+    const preset3 = document.getElementById("preset3");
+
+    function applyPreset(values) {
+        noiseSizeRange.value = values[0];
+        smallNoiseSizeRange.value = values[1];
+        bigNoiseSizeRange.value = values[2];
+        timeOffsetSizeRange.value = values[3];
+        intensityRange.value = values[4];
+        speedRange.value = values[5];
+        framesRange.value = values[6];
+
+        update_labels();
+        t0 = performance.now();
+        if (loaded && !busy) {
+            renderFrame(0);
+        }
+    }
+
+    preset0.addEventListener("click", () => {
+        applyPreset([1.0, 0.5, 0.5, 0.5, 0.50, 10, 4]);
+    });
+    preset1.addEventListener("click", () => {
+        applyPreset([2.0, 1.5, 1.0, 0.5, 0.25, 10, 4]);
+    });
+    preset2.addEventListener("click", () => {
+        applyPreset([3.0, 1.0, 0.5, 0.2, 0.20, 10, 4]);
+    });
+    preset3.addEventListener("click", () => {
+        applyPreset([4.5, 1.0, 0.5, 0.2, 0.15, 10, 4]);
+    });
+
+
+
+
+    //reset
+
+    const resetb = document.getElementById("reset");
+      resetb.addEventListener("click", () => {
+      location.reload();
+    });
+
+
+    //shader 2
+
+    function create_shader(type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        const log = gl.getShaderInfoLog(sh);
+        gl.deleteShader(sh);
+        throw new Error("Shader compile error: " + log);
+      }
+      return sh;
+    }
+
+    const prog = gl.createProgram();
+    gl.attachShader(prog, create_shader(gl.VERTEX_SHADER, VERTEX_SHADER_SRC));
+    gl.attachShader(prog, create_shader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER_SRC));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      throw new Error("Program link error: " + gl.getProgramInfoLog(prog));
+    }
+    gl.useProgram(prog);
+
+    const quadbuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadbuffer);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([
+        -1, -1,
+         1, -1,
+        -1,  1,
+        -1,  1,
+         1, -1,
+         1,  1
+      ]),
+      gl.STATIC_DRAW
+    );
+
+    const aPos = gl.getAttribLocation(prog, "aPosition");
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+    const uniforms = {};
+    for (const name of ["uImage", "uResolution", "uImageSize", "uTime", "uNoiseSize", "uNoiseSizeB", "uNoiseSizeS", "uTimeOffsetSize", "uIntensity"]) {
+      uniforms[name] = gl.getUniformLocation(prog, name);
+    }
+
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+    let srcW = 640;
+    let srcH = 640;
+    let loaded = false;
+    let playing = true;
+    let busy = false;
+    let t0 = performance.now();
+    let currenturl = null;
+
+    function clearGifResult() {
+      gifResultBox.style.display = "none";
+      gifOutputImg.removeAttribute("src");
+      btn_gifDownload.removeAttribute("href");
+      if (currenturl) {
+        URL.revokeObjectURL(currenturl);
+        currenturl = null;
+      }
+    }
+
+    btn_close.addEventListener("click", clearGifResult);
+
+    function get_timestamps(frames) {
+      if (frames <= 4) {
+        return TIME_STEPS.slice(0, frames);
+      }
+      const list = [];
+      for (let i = 0; i < frames; i++) {
+        list.push(TIME_STEPS[i % TIME_STEPS.length] + Math.floor(i / TIME_STEPS.length) * 300);
+      }
+      return list;
+    }
+
+    function get_control_labs() {
+      const rawNoise = parseFloat(noiseSizeRange.value);
+
+      const rawNoiseB = parseFloat(bigNoiseSizeRange.value);
+      const rawNoiseS = parseFloat(smallNoiseSizeRange.value);
+      const rawTimeOffsetSize = parseFloat(timeOffsetSizeRange.value);
+
+      const rawIntensity = parseFloat(intensityRange.value);
+      const speed = parseInt(speedRange.value, 10);
+      const frames = parseInt(framesRange.value, 10);
+
+      return {
+        rawNoise,
+        rawNoiseB,
+        rawNoiseS,
+        rawTimeOffsetSize,
+        noiseSize: rawNoise * 0.01,
+        bigNoiseSize: rawNoiseB * 2.0,
+        smallNoiseSize: rawNoiseS * 1.0,
+        timeOffsetSize: rawTimeOffsetSize,
+        rawIntensity,
+        intensity: rawIntensity * 0.01,
+        speed,
+        frames,
+        times: get_timestamps(frames)
+
+      };
+    }
+
+    function update_labels() {
+      const cfg = get_control_labs();
+      noiseSizeVal.textContent = cfg.rawNoise.toFixed(1);
+      bigNoiseSizeVal.textContent = cfg.rawNoiseB.toFixed(1);
+      smallNoiseSizeVal.textContent = cfg.rawNoiseS.toFixed(1);
+      timeOffsetSizeVal.textContent = cfg.rawTimeOffsetSize.toFixed(1);
+      intensityVal.textContent = cfg.rawIntensity.toFixed(2);
+      speedVal.textContent = String(cfg.speed);
+      framesVal.textContent = String(cfg.frames);
+    }
+
+    function setPreviewLabel() {
+      btn_previewToggle.textContent = playing ? "Preview ON" : "Preview OFF";
+    }
+
+    function inputChange() {
+      update_labels();
+      if (!playing && loaded && !busy) {
+        renderFrame(0);
+
+
+      }
+    }
+
+    for (const el of [noiseSizeRange, smallNoiseSizeRange, bigNoiseSizeRange, timeOffsetSizeRange, intensityRange, speedRange, framesRange]) {
+      el.addEventListener("input", inputChange);
+    }
+
+    function onImageReady(img) {
+      srcW = img.naturalWidth || img.width || 860;
+      srcH = img.naturalHeight || img.height || 860;
+
+      const maxSide = 860;
+      const ratio = Math.min(1, maxSide / Math.max(srcW, srcH));
+      const w = Math.max(2, Math.round(srcW * ratio));
+      const h = Math.max(2, Math.round(srcH * ratio));
+
+      imgCanvas.width = w;
+      imgCanvas.height = h;
+      imgCtx.clearRect(0, 0, w, h);
+      imgCtx.drawImage(img, 0, 0, w, h);
+
+      glCanvas.width = w;
+      glCanvas.height = h;
+      gl.viewport(0, 0, w, h);
+
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, imgCanvas);
+
+      loaded = true;
+      emptyHint.style.display = "none";
+      renderFrame(0);
+    }
+
+    imageInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => onImageReady(img);
+        img.src = ev.target.result;
+
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function renderFrame(ms) {
+      if (!loaded) return; //
+
+      const cfg = get_control_labs();
+
+      gl.useProgram(prog);
+      gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.uniform1i(uniforms.uImage, 0);
+
+      gl.uniform2f(uniforms.uResolution, glCanvas.width, glCanvas.height);
+      gl.uniform2f(uniforms.uImageSize, imgCanvas.width, imgCanvas.height);
+      gl.uniform1f(uniforms.uTime, ms);
+      gl.uniform1f(uniforms.uNoiseSize, cfg.noiseSize);
+      gl.uniform1f(uniforms.uNoiseSizeB, cfg.bigNoiseSize);
+      gl.uniform1f(uniforms.uNoiseSizeS, cfg.smallNoiseSize);
+      gl.uniform1f(uniforms.uTimeOffsetSize, cfg.timeOffsetSize);
+      gl.uniform1f(uniforms.uIntensity, cfg.intensity);
+
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+
+    function tick(now) {
+      if (playing && loaded && !busy) {
+        const cfg = get_control_labs();
+        const dt = now - t0;
+        const stepMs = Math.max(40, cfg.speed * 25);
+        const idx = Math.floor(dt / stepMs) % cfg.times.length;
+        renderFrame(cfg.times[idx]);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    btn_previewToggle.addEventListener("click", () => {
+      playing = !playing;
+      t0 = performance.now();
+      setPreviewLabel();
+      if (!playing && loaded) {
+        renderFrame(0);
+      }
+    });
+
+    function wait(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    btn_render.addEventListener("click", async () => {
+      if (!loaded) {
+        alert("Select an image first");
+        return;
+      }
+      if (busy) return;
+
+      busy = true;
+      btn_render.disabled = true;
+      clearGifResult();
+
+      const cfg = get_control_labs();
+      const shots = [];
+      const snapCanvas = document.createElement("canvas");
+      snapCanvas.width = glCanvas.width;
+      snapCanvas.height = glCanvas.height;
+      const snapCtx = snapCanvas.getContext("2d");
+
+      try {
+        for (let i = 0; i < cfg.times.length; i++) {
+          const t = cfg.times[i];
+
+          renderFrame(t);
+          gl.finish();
+
+          snapCtx.clearRect(0, 0, snapCanvas.width, snapCanvas.height);
+          snapCtx.drawImage(glCanvas, 0, 0);
+
+          shots.push(snapCtx.getImageData(0, 0, snapCanvas.width, snapCanvas.height));
+          await wait(30);
+        }
+
+        await wait(20);
+        const delayCs = Math.max(2, cfg.speed);
+        const blob = encodeGif(shots, snapCanvas.width, snapCanvas.height, delayCs * 2);
+
+        currenturl = URL.createObjectURL(blob);
+        gifOutputImg.src = currenturl;
+        btn_gifDownload.href = currenturl;
+        gifResultBox.style.display = "flex";
+        //scroll
+        gifResultBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+      } catch (err) {
+        console.error(err);
+      } finally {
+        busy = false;
+        btn_render.disabled = false;
+      }
+    });
+    //
+
+    /////////////////drag
+
+    function loadImageFile(file) {
+      if (!file || !file.type.startsWith("image/")) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => onImageReady(img);
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    imageInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      loadImageFile(file);
+    });
+
+    let dragCounter = 0;
+    window.addEventListener("dragenter", (e) => {
+      e.preventDefault();
+      dragCounter++;
+      document.body.classList.add("drag-over");
+    });
+
+    window.addEventListener("dragover", (e) => {
+      e.preventDefault();
+    });
+
+    window.addEventListener("dragleave", (e) => {
+      e.preventDefault();
+      dragCounter = Math.max(0, dragCounter - 1);
+      if (dragCounter === 0) {
+        document.body.classList.remove("drag-over");
+      }
+    });
+
+    window.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dragCounter = 0;
+      document.body.classList.remove("drag-over");
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) {
+        loadImageFile(file);
+      }
+    });
+    //
+
+    update_labels();
+    setPreviewLabel();
+    requestAnimationFrame(tick);
+  </script>
+
+
+
+</body>
+</html>
